@@ -12,6 +12,15 @@ def escape_ffmpeg_path(path_str: str) -> str:
     return path_str.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
 
 
+def _run_ffmpeg_command(cmd: List[str], desc: str) -> None:
+    logger.debug("Executing ffmpeg [%s]: %s", desc, " ".join(cmd))
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if res.returncode != 0:
+        stderr_msg = res.stderr.decode("utf-8", errors="replace")
+        logger.error("FFmpeg error during %s:\n%s", desc, stderr_msg[-1000:])
+        raise RuntimeError(f"FFmpeg failed during {desc} with exit code {res.returncode}: {stderr_msg[-300:]}")
+
+
 def render_video(
     scenes: List[Dict[str, Any]],
     subtitle_path: Optional[str],
@@ -52,14 +61,15 @@ def render_video(
                 cmd.extend(["-c:v", "copy", "-an", scene_target])
 
             logger.info("Assembling scene %d/%d...", idx + 1, len(scenes))
-            subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+            _run_ffmpeg_command(cmd, f"assembling scene {idx + 1}")
             scene_mp4s.append(scene_target)
 
-        # Step 2: Concatenate scene videos
+        # Step 2: Concatenate scene videos using relative file names in list
         concat_list_file = temp_dir / "concat_list.txt"
         with open(concat_list_file, "w", encoding="utf-8") as f:
             for s in scene_mp4s:
-                f.write(f"file '{s}'\n")
+                # Use filename only because concat demuxer resolves relative to the list file
+                f.write(f"file '{Path(s).name}'\n")
 
         concatenated_raw = str(temp_dir / "concatenated_raw.mp4")
         concat_cmd = [
@@ -76,12 +86,11 @@ def render_video(
             concatenated_raw,
         ]
         logger.info("Concatenating %d scene clips...", len(scene_mp4s))
-        subprocess.run(concat_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        _run_ffmpeg_command(concat_cmd, "concatenating scenes")
 
         # Step 3: Burn subtitles if present
         if subtitle_path and Path(subtitle_path).exists():
-            escaped_sub = escape_ffmpeg_path(str(subtitle_path))
-            # Styled subtitles: clean white font with black outline and bottom margin
+            escaped_sub = escape_ffmpeg_path(str(Path(subtitle_path).resolve()))
             font_size = "20" if aspect_ratio == "9:16" else "18"
             margin_v = "60" if aspect_ratio == "9:16" else "30"
             sub_filter = (
@@ -101,9 +110,8 @@ def render_video(
                 str(output_path),
             ]
             logger.info("Burning subtitles onto final MP4: %s", output_path)
-            subprocess.run(burn_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+            _run_ffmpeg_command(burn_cmd, "burning subtitles")
         else:
-            # No subtitles, move concatenated directly
             logger.info("No subtitles to burn. Finalizing output: %s", output_path)
             if Path(output_path).exists():
                 Path(output_path).unlink()

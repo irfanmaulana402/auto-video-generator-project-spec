@@ -20,3 +20,11 @@
 4. **Endpoints Implemented in Phase 1**:
    - Required by Phase 1: `POST /api/jobs`, `GET /api/jobs`.
    - Also included `GET /health`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel`, and `POST /api/jobs/{id}/retry` so the full job lifecycle is testable from Phase 1 onward.
+
+5. **Docker Compose & Container Setup**:
+   - Containerized services: `api` (FastAPI + Uvicorn), `redis` (Redis 7 Alpine), and `worker` (RQ worker).
+   - Healthcheck added to Redis container to ensure API and Worker services only start when Redis is responsive.
+   - Volume mounts for `./backend/app` (enabling live code reload during development) and `./storage` for shared media & database files between host and containers.
+
+6. **Phase 1 Verification**:
+   - 17 unit and integration tests passing (`pytest backend/tests`), covering database models, job lifecycle transitions, validation rules, RQ enqueueing behaviors, and pipeline runner.

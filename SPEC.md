@@ -193,14 +193,14 @@ Tiap tahap harus: bisa di-retry, menyimpan hasil antara, dan mengupdate progress
 
 ### Phase 1 — Fondasi
 
-- Setup repo, FastAPI, SQLite, struktur folder
-- Endpoint `POST /api/jobs` & `GET /api/jobs`
-- Docker Compose (api + redis + worker)
+- [x] Setup repo, FastAPI, SQLite, struktur folder
+- [x] Endpoint `POST /api/jobs` & `GET /api/jobs`
+- [x] Docker Compose (api + redis + worker)
 
 ### Phase 2 — Pipeline
 
-- Implement `script.py` → `tts.py` → `visuals.py` → `subtitle.py` → `render.py`
-- Test end-to-end lewat CLI: `python -m app.pipeline.run "topik"`
+- [x] Implement `script.py` → `tts.py` → `visuals.py` → `subtitle.py` → `render.py`
+- [x] Test end-to-end lewat CLI: `python -m app.pipeline.run "topik"`
 
 ### Phase 3 — Frontend
 

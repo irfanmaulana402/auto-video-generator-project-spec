@@ -1,15 +1,20 @@
 import sys
 import logging
-from datetime import datetime
+from typing import Optional
+from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.models.job import Job, JobStatus
 
 logger = logging.getLogger(__name__)
 
 
-def run_pipeline(job_id: str) -> None:
+def run_pipeline(job_id: str, db: Optional[Session] = None) -> None:
     """Entry point for running the video generation pipeline for a given job."""
-    db = SessionLocal()
+    close_db = False
+    if db is None:
+        db = SessionLocal()
+        close_db = True
+
     try:
         job = db.query(Job).filter(Job.id == job_id).first()
         if not job:
@@ -35,7 +40,8 @@ def run_pipeline(job_id: str) -> None:
             job.error = str(e)
             db.commit()
     finally:
-        db.close()
+        if close_db:
+            db.close()
 
 
 if __name__ == "__main__":

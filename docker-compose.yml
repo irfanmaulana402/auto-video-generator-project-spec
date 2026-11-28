@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: auto_video_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: auto_video_api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - ./storage:/app/storage
+    environment:
+      - APP_ENV=development
+      - DEBUG=true
+      - DATABASE_URL=sqlite:////app/storage/app.db
+      - REDIS_URL=redis://redis:6379/0
+      - QUEUE_MODE=redis
+      - QUEUE_NAME=video-jobs
+      - STORAGE_DIR=/app/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: auto_video_worker
+    command: python -m app.workers.worker
+    volumes:
+      - ./backend/app:/app/app
+      - ./storage:/app/storage
+    environment:
+      - APP_ENV=development
+      - DEBUG=true
+      - DATABASE_URL=sqlite:////app/storage/app.db
+      - REDIS_URL=redis://redis:6379/0
+      - QUEUE_MODE=redis
+      - QUEUE_NAME=video-jobs
+      - STORAGE_DIR=/app/storage
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis_data:

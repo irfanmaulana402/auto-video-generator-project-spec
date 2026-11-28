@@ -12,3 +12,18 @@ DerivedData/
 .cache/
 .DS_Store
 *.log
+
+# Environment & local state
+.env
+*.db
+*.sqlite
+*.sqlite3
+.pytest_cache/
+
+# Generated media storage
+storage/assets/*
+!storage/assets/.gitkeep
+storage/audio/*
+!storage/audio/.gitkeep
+storage/output/*
+!storage/output/.gitkeep
